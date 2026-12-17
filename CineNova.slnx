@@ -1,3 +1,6 @@
 <Solution>
+  <Project Path="CineNova.BusinessLayer/CineNova.BusinessLayer.csproj" />
+  <Project Path="CineNova.DataAccessLayer/CineNova.DataAccessLayer.csproj" />
   <Project Path="CineNova.EntityLayer/CineNova.EntityLayer.csproj" />
+  <Project Path="CineNova.PresentationLayer/CineNova.PresentationLayer.csproj" />
 </Solution>
