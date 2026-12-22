@@ -28,6 +28,8 @@ namespace CineNova.EntityLayer.Entities
         public bool MovieIsTrending { get; set; }
         public int MovieViewCount { get; set; }
         public bool MovieStatus { get; set; }
+        public int CategoryId { get; set; }
+        public Category Category { get; set; }
 
     }
 }
