@@ -1,4 +1,20 @@
+using CineNova.BusinessLayer.Abstract;
+using CineNova.BusinessLayer.Concrete;
+using CineNova.BusinessLayer.ValidationRules;
+using CineNova.DataAccessLayer.Abstract;
+using CineNova.DataAccessLayer.Context;
+using CineNova.DataAccessLayer.EntityFramework;
+using CineNova.EntityLayer.Entities;
+using FluentValidation;
+
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<MovieContext>();
+
+builder.Services.AddScoped<ICategoryService, CategoryManager>();
+builder.Services.AddScoped<ICategoryDal, EfCategoryDal>();
+
+builder.Services.AddScoped<IValidator<Category>, CategoryValidator>();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
