@@ -1,0 +1,25 @@
+﻿@model List<CineNova.EntityLayer.Entities.Movie>
+@{
+    Layout = null;
+}
+<link href="~/lib/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+<div class="container">
+    <br/> <br/>
+    <table class="table table-bordered">
+        <tr>
+            <th>Film Adı</th>
+            <th>IMDB</th>
+            <th>Kategori Adı</th>
+        </tr>
+        @foreach(var item in Model)
+        {
+            <tr>
+                <td>@item.MovieTitle</td>
+                <td>@item.MovieImdbRating</td>
+                <td>@item.Category.CategoryName</td>
+            </tr>
+        }
+    </table>
+
+</div
+
