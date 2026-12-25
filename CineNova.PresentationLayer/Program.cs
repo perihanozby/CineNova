@@ -16,6 +16,9 @@ builder.Services.AddScoped<ICategoryDal, EfCategoryDal>();
 
 builder.Services.AddScoped<IValidator<Category>, CategoryValidator>();
 
+builder.Services.AddScoped<IMovieService, MovieManager>();
+builder.Services.AddScoped<IMovieDal, EfMovieDal>();
+
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
