@@ -1,0 +1,511 @@
+﻿@using System.Globalization
+@model IEnumerable<CineNova.EntityLayer.Entities.Series>
+@{
+    Layout = "~/Areas/Admin/Views/AdminLayout/Index.cshtml";
+    ViewData["Title"] = "Diziler";
+
+    var tr = new CultureInfo("tr-TR");
+    var series = Model.OrderByDescending(x => x.Rating).ThenBy(x => x.SeriesName).ToList();
+    var categories = series.Where(x => x.Category != null)
+                           .Select(x => x.Category.CategoryName)
+                           .Distinct()
+                           .OrderBy(x => x)
+                           .ToList();
+    var averageRating = series.Any() ? series.Average(x => x.Rating) : 0;
+
+    string Rating(double value) => value.ToString("0.0", CultureInfo.InvariantCulture);
+}
+
+<main class="page" id="main">
+    <div class="page-header">
+        <div>
+            <h1 class="page-header__title">Diziler</h1>
+            <p class="page-header__text">Katalogdaki dizileri görüntüleyin, düzenleyin ve sezon bilgilerini takip edin.</p>
+        </div>
+        <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="Series" asp-action="CreateSeries">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>Yeni Dizi
+        </a>
+    </div>
+
+    <dl class="stats">
+        <div class="stats__item"><dt>Toplam dizi</dt><dd>@series.Count</dd></div>
+        <div class="stats__item"><dt>Toplam sezon</dt><dd>@(series.Sum(x => x.SeasonCount))</dd></div>
+        <div class="stats__item"><dt>Toplam bölüm</dt><dd>@(series.Sum(x => x.TotalEpisodeCount).ToString("N0", tr))</dd></div>
+        <div class="stats__item"><dt>Ortalama puan</dt><dd>@Rating(averageRating)</dd></div>
+    </dl>
+
+    <section class="table-card" aria-labelledby="tableCaption">
+        <div class="table-toolbar">
+            <div class="table-toolbar__search">
+                <label class="visually-hidden" for="seriesSearch">Dizi ara</label>
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input class="form-control" type="search" id="seriesSearch" placeholder="Dizi adı ara" autocomplete="off">
+            </div>
+            <label class="visually-hidden" for="categoryFilter">Kategori</label>
+            <select class="form-select table-toolbar__select" id="categoryFilter">
+                <option value="all" selected>Tüm kategoriler</option>
+                @foreach (var name in categories)
+                {
+                    <option value="@name">@name</option>
+                }
+            </select>
+        </div>
+
+        <div class="table-scroll">
+            @if (!series.Any())
+            {
+                <div class="table-empty">
+                    <i class="bi bi-tv" aria-hidden="true"></i>
+                    <p class="table-empty__title">Henüz dizi yok</p>
+                    <p>İlk diziyi ekleyerek kataloğu oluşturmaya başlayın.</p>
+                    <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="Series" asp-action="CreateSeries">Yeni Dizi</a>
+                </div>
+            }
+            else
+            {
+                <table class="data-table" id="seriesTable">
+                    <caption class="visually-hidden" id="tableCaption">Diziler</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Dizi</th>
+                            <th scope="col">Kategori</th>
+                            <th class="col-num" scope="col">Sezon</th>
+                            <th class="col-num" scope="col">Bölüm</th>
+                            <th class="col-num" scope="col">Puan</th>
+                            <th class="col-actions" scope="col"><span class="visually-hidden">İşlemler</span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="seriesRows">
+                        @foreach (var item in series)
+                        {
+                            var categoryName = item.Category?.CategoryName ?? "Kategorisiz";
+                            <tr data-title="@item.SeriesName" data-category="@(item.Category?.CategoryName ?? "")">
+                                <th scope="row">
+                                    <button class="media-cell" type="button" data-bs-toggle="modal" data-bs-target="#seriesModal" data-series="@item.SeriesId">
+                                        <span class="media-cell__poster">
+                                            @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                            {
+                                                <img src="@item.ImageUrl" alt="" loading="lazy" width="40" height="60">
+                                            }
+                                            <i class="bi bi-tv" aria-hidden="true"></i>
+                                        </span>
+                                        <span class="media-cell__text">
+                                            <span class="media-cell__title">@item.SeriesName</span>
+                                            <span class="media-cell__meta">@item.SeasonCount sezon, @item.TotalEpisodeCount bölüm</span>
+                                        </span>
+                                    </button>
+                                </th>
+                                <td>@categoryName</td>
+                                <td class="col-num">@item.SeasonCount</td>
+                                <td class="col-num">@item.TotalEpisodeCount</td>
+                                <td class="col-num"><span class="rating">@Rating(item.Rating)</span></td>
+                                <td class="col-actions">
+                                    <div class="dropdown">
+                                        <button class="icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="@item.SeriesName için işlemler">
+                                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#seriesModal" data-series="@item.SeriesId">
+                                                    <i class="bi bi-eye" aria-hidden="true"></i>Detayları gör
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" asp-area="Admin" asp-controller="Series" asp-action="UpdateSeries" asp-route-id="@item.SeriesId">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>Düzenle
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <button class="dropdown-item dropdown-item--danger" type="button"
+                                                        data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                        data-name="@item.SeriesName"
+                                                        data-url="@Url.Action("DeleteSeries", "Series", new { area = "Admin", id = item.SeriesId })">
+                                                    <i class="bi bi-trash3" aria-hidden="true"></i>Sil
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <div class="table-empty" id="filterEmpty" hidden>
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <p class="table-empty__title">Sonuç bulunamadı</p>
+                    <p>Başka bir arama deneyin ya da kategori filtresini değiştirin.</p>
+                </div>
+            }
+        </div>
+
+        @if (series.Any())
+        {
+            <div class="table-footer">
+                <p class="table-footer__info" id="tableInfo" role="status">@series.Count dizi</p>
+            </div>
+        }
+    </section>
+</main>
+
+<!-- Dizi detayları: her dizi için sunucuda hazırlanır, pencere açılınca içine kopyalanır -->
+@foreach (var item in series)
+{
+    <template id="series-detail-@item.SeriesId">
+        <div class="series-detail__body">
+            <div class="series-detail__poster">
+                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                {
+                    <img src="@item.ImageUrl" alt="@item.SeriesName afişi">
+                }
+                <i class="bi bi-tv" aria-hidden="true"></i>
+            </div>
+            <div class="series-detail__info">
+                <p class="series-detail__category">@(item.Category?.CategoryName ?? "Kategorisiz")</p>
+                <h2 class="series-detail__title" id="seriesModalTitle">@item.SeriesName</h2>
+                <p class="series-detail__rating"><i class="bi bi-star-fill" aria-hidden="true"></i><strong>@Rating(item.Rating)</strong><span>/ 10</span></p>
+
+                <dl class="series-detail__facts">
+                    <div><dt>Sezon</dt><dd>@item.SeasonCount</dd></div>
+                    <div><dt>Bölüm</dt><dd>@item.TotalEpisodeCount</dd></div>
+                    <div><dt>Sezon başına</dt><dd>@(item.SeasonCount > 0 ? Math.Round((double)item.TotalEpisodeCount / item.SeasonCount, 1).ToString(tr) : "0") bölüm</dd></div>
+                </dl>
+
+                @if (!string.IsNullOrWhiteSpace(item.SeriesDescription))
+                {
+                    <p class="series-detail__description">@item.SeriesDescription</p>
+                }
+                <p class="series-detail__id">Dizi ID: #@item.SeriesId</p>
+            </div>
+        </div>
+        <div class="series-detail__footer">
+            <button class="btn-ui btn-ui--outline" type="button" data-bs-dismiss="modal">Kapat</button>
+            <a class="btn-ui btn-ui--primary" asp-area="Admin" asp-controller="Series" asp-action="UpdateSeries" asp-route-id="@item.SeriesId">
+                <i class="bi bi-pencil" aria-hidden="true"></i>Düzenle
+            </a>
+        </div>
+    </template>
+}
+
+<div class="modal fade" id="seriesModal" tabindex="-1" aria-labelledby="seriesModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content series-detail">
+            <button class="series-detail__close" type="button" data-bs-dismiss="modal" aria-label="Kapat"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+            <div id="seriesModalBody"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Silme onayı -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content confirm" id="deleteForm" method="post"
+              asp-area="Admin" asp-controller="Series" asp-action="DeleteSeries">
+            <span class="confirm__icon" aria-hidden="true"><i class="bi bi-trash3"></i></span>
+            <h2 class="confirm__title" id="deleteTitle">Dizi silinsin mi?</h2>
+            <p class="confirm__text">Dizi, afişi ve bilgileriyle birlikte katalogdan kaldırılır. Bu işlem geri alınamaz.</p>
+            <div class="confirm__actions">
+                <button class="btn-ui btn-ui--outline" type="button" data-bs-dismiss="modal">Vazgeç</button>
+                <button class="btn-ui btn-ui--danger" type="submit">Sil</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@{
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+}
+@if (!string.IsNullOrEmpty(success) || !string.IsNullOrEmpty(error))
+{
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div class="toast app-toast @(error != null ? "app-toast--error" : "")" id="resultToast" role="status" aria-live="polite" data-bs-delay="4000">
+            <i class="bi @(error != null ? "bi-x-circle-fill" : "bi-check-circle-fill") app-toast__icon" aria-hidden="true"></i>
+            <p class="app-toast__text">@(error ?? success)</p>
+            <button class="app-toast__close" type="button" data-bs-dismiss="toast" aria-label="Kapat"><i class="bi bi-x" aria-hidden="true"></i></button>
+        </div>
+    </div>
+}
+
+<style>
+    /* Dizi hücresi: küçük afiş, ad, sezon ve bölüm sayısı */
+    .media-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 240px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        text-align: left;
+    }
+
+    .media-cell__poster {
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 40px;
+        height: 60px;
+        overflow: hidden;
+        border-radius: var(--radius-sm);
+        background: var(--bg);
+        color: #9aa1ab;
+    }
+
+    .media-cell__poster img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .media-cell__text {
+        display: grid;
+        line-height: 1.35;
+    }
+
+    .media-cell__title {
+        font-weight: 700;
+    }
+
+    .media-cell:hover .media-cell__title {
+        color: var(--primary);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .media-cell__meta {
+        color: var(--text-secondary);
+        font-size: 0.75rem;
+        font-weight: 500;
+    }
+
+    .rating::before {
+        content: "\F586"; /* star-fill */
+        margin-right: 5px;
+        color: #d29b2d;
+        font-family: "bootstrap-icons";
+        font-size: 0.7rem;
+        font-weight: 400;
+    }
+
+    /* Dizi detayı penceresi */
+    .series-detail {
+        overflow: hidden;
+        border: 0;
+        border-radius: var(--radius-lg);
+    }
+
+    .series-detail__close {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--bg);
+        color: var(--text);
+    }
+
+    .series-detail__close:hover {
+        background: var(--border);
+    }
+
+    .series-detail__body {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 24px;
+        padding: 24px;
+    }
+
+    .series-detail__poster {
+        position: relative;
+        display: grid;
+        place-items: center;
+        align-self: start;
+        aspect-ratio: 2 / 3;
+        overflow: hidden;
+        border-radius: var(--radius);
+        background: var(--bg);
+        color: #9aa1ab;
+        font-size: 2.4rem;
+    }
+
+    .series-detail__poster img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .series-detail__category {
+        margin: 0;
+        color: var(--primary);
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    .series-detail__title {
+        margin: 2px 40px 0 0;
+        font-size: 1.5rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+    }
+
+    .series-detail__rating {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin: 8px 0 0;
+    }
+
+    .series-detail__rating .bi {
+        color: #d29b2d;
+    }
+
+    .series-detail__rating strong {
+        font-size: 1.125rem;
+    }
+
+    .series-detail__rating span {
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+    }
+
+    .series-detail__facts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 18px 0 0;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+    }
+
+    .series-detail__facts div {
+        padding: 10px 14px;
+    }
+
+    .series-detail__facts div + div {
+        border-left: 1px solid var(--border-soft);
+    }
+
+    .series-detail__facts dt {
+        color: var(--text-secondary);
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .series-detail__facts dd {
+        margin: 2px 0 0;
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .series-detail__description {
+        margin: 18px 0 0;
+        line-height: 1.65;
+    }
+
+    .series-detail__id {
+        margin: 14px 0 0;
+        color: var(--text-secondary);
+        font-size: 0.8125rem;
+    }
+
+    .series-detail__footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 14px 24px;
+        border-top: 1px solid var(--border);
+        background: var(--surface-muted);
+    }
+
+    .series-detail__footer .btn-ui {
+        text-decoration: none;
+    }
+
+    @@media (max-width: 575.98px) {
+        .series-detail__body {
+            grid-template-columns: 1fr;
+            padding: 20px 16px;
+        }
+
+        .series-detail__poster {
+            width: 120px;
+        }
+
+        .series-detail__facts {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .series-detail__facts div:nth-child(3) {
+            grid-column: 1 / -1;
+            border-top: 1px solid var(--border-soft);
+            border-left: 0;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const rows = [...document.querySelectorAll('#seriesRows tr')];
+        const search = document.getElementById('seriesSearch');
+        const category = document.getElementById('categoryFilter');
+
+        // Arama ve kategori filtresi
+        const filter = () => {
+            const words = search.value.trim().toLocaleLowerCase('tr');
+            let shown = 0;
+            rows.forEach((row) => {
+                const match = row.dataset.title.toLocaleLowerCase('tr').includes(words)
+                    && (category.value === 'all' || row.dataset.category === category.value);
+                row.hidden = !match;
+                if (match) shown++;
+            });
+            const table = document.getElementById('seriesTable');
+            if (!table) return;
+            table.hidden = shown === 0;
+            document.getElementById('filterEmpty').hidden = shown > 0;
+            document.getElementById('tableInfo').textContent = shown === rows.length
+                ? `${rows.length} dizi`
+                : `${rows.length} diziden ${shown} tanesi gösteriliyor`;
+        };
+        search.addEventListener('input', filter);
+        category.addEventListener('change', filter);
+
+        // Afiş yüklenemezse dizi ikonu görünür
+        document.querySelectorAll('.media-cell__poster img').forEach((img) => {
+            if (img.complete && img.naturalWidth === 0) img.remove();
+            else img.addEventListener('error', () => img.remove());
+        });
+
+        // Detay penceresi: tıklanan dizinin şablonunu içine kopyalar
+        document.getElementById('seriesModal').addEventListener('show.bs.modal', (event) => {
+            const id = event.relatedTarget.dataset.series;
+            const body = document.getElementById('seriesModalBody');
+            body.replaceChildren(document.getElementById(`series-detail-${id}`).content.cloneNode(true));
+            body.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.remove()));
+        });
+
+        // Silme penceresi: tıklanan dizinin adını ve adresini alır
+        document.getElementById('deleteModal').addEventListener('show.bs.modal', (event) => {
+            const button = event.relatedTarget;
+            document.getElementById('deleteForm').action = button.dataset.url;
+            document.getElementById('deleteTitle').textContent = `${button.dataset.name} silinsin mi?`;
+        });
+
+        const toast = document.getElementById('resultToast');
+        if (toast) bootstrap.Toast.getOrCreateInstance(toast).show();
+    });
+</script>
+
