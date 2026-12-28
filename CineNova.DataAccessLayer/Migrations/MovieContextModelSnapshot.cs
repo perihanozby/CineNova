@@ -249,6 +249,45 @@ namespace CineNova.DataAccessLayer.Migrations
                     b.ToTable("Reviews");
                 });
 
+            modelBuilder.Entity("CineNova.EntityLayer.Entities.Series", b =>
+                {
+                    b.Property<int>("SeriesId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SeriesId"));
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<double>("Rating")
+                        .HasColumnType("float");
+
+                    b.Property<int>("SeasonCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SeriesDescription")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SeriesName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TotalEpisodeCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("SeriesId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("Serieses");
+                });
+
             modelBuilder.Entity("CineNova.EntityLayer.Entities.Movie", b =>
                 {
                     b.HasOne("CineNova.EntityLayer.Entities.Category", "Category")
@@ -279,9 +318,22 @@ namespace CineNova.DataAccessLayer.Migrations
                     b.Navigation("Movie");
                 });
 
+            modelBuilder.Entity("CineNova.EntityLayer.Entities.Series", b =>
+                {
+                    b.HasOne("CineNova.EntityLayer.Entities.Category", "Category")
+                        .WithMany("Serieses")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("CineNova.EntityLayer.Entities.Category", b =>
                 {
                     b.Navigation("Movies");
+
+                    b.Navigation("Serieses");
                 });
 #pragma warning restore 612, 618
         }

@@ -19,6 +19,7 @@ namespace CineNova.DataAccessLayer.Context
         public DbSet<Category> Categories { get; set; }
         public DbSet<Actor> Actors { get; set; }
         public DbSet<Review> Reviews { get; set; }
+        public DbSet<Series> Serieses { get; set; }
 
     }
 }
